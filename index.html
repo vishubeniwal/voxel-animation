@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voxel Film: a Claude skill for block-world videos</title>
+<meta name="claude:search" content="A sales page for Voxel Film, a Claude skill that turns narration audio and a script into a block-world 3D video. Shows a live voxel demo set, what the skill does, its requirements and a buy button.">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f7ff;--ink:#1b2145;--soft:#545c85;--card:#fff;--sun:#ffc93c;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141833;--ink:#eef0ff;--soft:#a9afd6;--card:#202650}}
+:root[data-theme=dark]{--bg:#141833;--ink:#eef0ff;--soft:#a9afd6;--card:#202650}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Bricolage Grotesque",system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+#stage{position:sticky;top:env(safe-area-inset-top,0);height:100vh;background:#8fd0f5;overflow:hidden}
+canvas{display:block;touch-action:pan-y;cursor:grab}
+.shots{position:absolute;left:12px;right:12px;bottom:14px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.brand{position:absolute;top:16px;left:18px;font-weight:800;font-size:22px;color:#1b2145}
+button{font:600 14px "Bricolage Grotesque",system-ui,sans-serif;background:var(--card);color:var(--ink);border:2px solid #1b2145;box-shadow:0 4px 0 #1b2145;padding:7px 13px;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #1b2145}
+button[aria-pressed=true]{background:var(--sun);color:#1b2145}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ff6b57;outline-offset:3px}
+section{min-height:90vh;padding:9vh clamp(20px,4vw,56px);display:flex;flex-direction:column;justify-content:center}
+h1{font-size:clamp(40px,5vw,72px);line-height:.98;margin:0 0 20px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(28px,3vw,40px);line-height:1.08;margin:0 0 12px}
+p{color:var(--soft);margin:0 0 18px;max-width:48ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
+ol{list-style:none;padding:0;margin:0}li{border-left:14px solid var(--c);padding:2px 0 2px 16px;margin-bottom:20px}li b{display:block;font-size:20px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input[type=range]{width:100%;accent-color:#ff6b57;margin-bottom:18px}
+textarea{width:100%;min-height:90px;font:inherit;padding:10px;background:var(--card);color:var(--ink);border:2px solid var(--ink);margin-bottom:16px}
+.price{font-size:44px;font-weight:800;line-height:1;margin:6px 0}
+@media(max-width:800px){main{display:block}#stage{height:48vh;z-index:2}section{min-height:0;padding-block:48px}}
+.tools{position:absolute;right:10px;top:12px;display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+#toast{position:absolute;left:12px;top:52px;max-width:60%;background:#1b2145;color:#fff;padding:7px 12px;font-weight:600;font-size:14px}#toast:empty{display:none}
+.bar{position:sticky;bottom:0;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 20px;background:var(--card);border-top:4px solid var(--sun);font-weight:800}
+details{background:var(--card);padding:12px 16px;margin-bottom:10px;border-left:10px solid #4aa8ff}summary{font-weight:600;cursor:pointer}details p{margin:8px 0 0}
+#story{font-size:24px;font-weight:600;color:var(--ink);min-height:3.2em}
+@media(max-width:800px){.tools{gap:6px}.tools button{padding:4px 9px;font-size:12px}}
+main>div>section{position:relative;padding-top:max(9vh,70px);--ink:#fff;--soft:#f1f3ff;--card:#fff;background-color:var(--bg2);background-image:conic-gradient(#0000 75%,#ffffff12 0),conic-gradient(#0000 75%,#00000016 0);background-size:32px 32px,48px 48px;color:var(--ink)}
+main>div>section:nth-of-type(1){--bg2:#161d45}
+main>div>section:nth-of-type(2){--bg2:#2f7a3a;--prev:#161d45}
+main>div>section:nth-of-type(3){--bg2:#8a5a36;--prev:#2f7a3a}
+main>div>section:nth-of-type(4){--bg2:#4d5470;--prev:#8a5a36}
+main>div>section:nth-of-type(5){--bg2:#33205c;--prev:#4d5470}
+main>div>section:nth-of-type(6){--bg2:#ffc93c;--prev:#33205c;--ink:#1b2145;--soft:#3a2f12}
+main>div>section+section::before{content:"";position:absolute;left:0;right:0;top:0;height:36px;background:linear-gradient(90deg,var(--prev) 25%,#0000 0) 0 0/96px 36px repeat-x,linear-gradient(90deg,#0000 25%,var(--prev) 0 75%,#0000 0) 0 0/96px 18px repeat-x}
+h1{color:#fff;font-size:clamp(38px,4.4vw,64px);line-height:1.08;letter-spacing:-.01em;text-shadow:0 4px 0 #000a}h1 span{display:inline-block;margin-top:8px;padding:2px 14px 6px;background:#ffc93c;color:#161d45;text-shadow:none;box-shadow:7px 7px 0 #ff6b57}
+.craft{display:flex;align-items:stretch;gap:8px;margin:0 0 24px;font-weight:800;font-size:14px;text-align:center}.craft div{flex:1;background:#fff;color:#161d45;padding:12px 6px;border:4px solid;border-color:#777f9f #fff #fff #777f9f;box-shadow:0 5px 0 #0008;line-height:1.25}.craft i{display:block;font-style:normal;font-size:32px;line-height:1.4}.craft b{align-self:center;font-size:28px}.craft div:last-child{background:#ffc93c}
+.shots button{white-space:nowrap}
+h2{text-shadow:3px 3px 0 #00000040}section:nth-of-type(6) h2{text-shadow:3px 3px 0 #fff}
+main li{position:relative;border:0;background:#fff;color:#4a5178;padding:14px 16px 14px 62px;margin-bottom:18px;box-shadow:6px 6px 0 #00000045;transition:transform .15s,box-shadow .15s}
+main li:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 #00000045}
+main li b{color:#1b2145}
+main li::before{content:"";position:absolute;left:15px;top:17px;width:32px;height:36px;background:conic-gradient(from 0deg at 50% 50%,#0000004d 0 120deg,#00000026 0 240deg,#ffffff59 0),var(--c);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+main>div>section button{color:#1b2145}
+#story{background:#fff;color:#1b2145;padding:20px;border:4px dashed #9b7bff;box-shadow:8px 8px 0 #00000055}
+.price{display:inline-block;align-self:flex-start;font-size:72px;background:#fff;color:#1b2145;padding:14px 28px;border:4px solid #1b2145;box-shadow:10px 10px 0 #1b2145}
+details{color:#1b2145}details p{color:#4a5178}
+h1,h2,.price,.brand,.bar span{font-family:"Pixelify Sans","Bricolage Grotesque",sans-serif;letter-spacing:.01em}
+h2{font-size:clamp(32px,3.6vw,48px)}
+main>div{min-width:0}main>div>section{overflow:hidden;padding-top:128px;padding-bottom:150px;min-height:100vh}
+@media(max-width:800px){main>div>section{min-height:0;padding-bottom:140px}}
+.land{position:absolute;left:0;bottom:0;width:100%;height:112px;image-rendering:pixelated;pointer-events:none}
+.tick{position:absolute;top:0;left:0;right:0;overflow:hidden;white-space:nowrap;background:#ffc93c;color:#161d45;font-weight:800;padding:7px 0;border-bottom:4px solid #ff6b57}.tick span{display:inline-block;animation:run 18s linear infinite}
+@keyframes run{to{transform:translateX(-50%)}}
+.cube{position:absolute;width:36px;height:36px;transform-style:preserve-3d;animation:spin 9s linear infinite;cursor:pointer}.cube i{position:absolute;inset:0;background:var(--k);border:3px solid #0004;transform:rotateY(var(--y,0deg)) rotateX(var(--x,0deg)) translateZ(18px)}
+@keyframes spin{from{transform:rotateX(-25deg) rotateY(0)}to{transform:rotateX(-25deg) rotateY(360deg)}}
+.bit{position:fixed;width:10px;height:10px;z-index:9;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.cube,.tick span{animation:none}}
+.price s{font-size:.5em;opacity:.55;margin-right:10px;text-decoration-thickness:4px;text-decoration-color:#e8402c}
+main>div>section:nth-of-type(7){--bg2:#0f6b6b;--prev:#ffc93c}
+</style></head><body>
+<main>
+<div id="stage" aria-label="Live voxel film set. Drag to turn it."><div class="brand">Voxel Film</div><div class="shots" id="shots"></div><div id="toast" role="status">Tap a block to mine it. 3 diamonds are hiding.</div>
+<div class="tools"><button id="mode">⛏️ Mining</button><button id="tnt">🧨 TNT</button><button id="rand">🎲 Surprise me</button><button id="fix">Rebuild</button></div></div>
+<div>
+<section data-shot="0">
+<h1>Turn your voice and script into a <span>voxel film</span></h1>
+<div class="craft" aria-label="Your voice plus your script makes a voxel film"><div><i>🎙️</i>Your voice</div><b>+</b><div><i>📜</i>Your script</div><b>=</b><div><i>🎬</i>Voxel film</div></div>
+<p>Voxel Film is a Claude skill. Give Claude a narration audio file and its script, and it builds, animates and renders a block-world video. The set beside this text is a live demo of the voxel style. Drag it, then change it.</p>
+<div class="row" id="worlds"></div>
+<div class="row" id="times"></div>
+<div class="row"><button data-go="#buy">Buy the skill for ₹499</button><button data-hire>Hire me, from ₹399</button><button id="reel">Watch a sample video</button></div>
+<p id="reelmsg" role="status"></p>
+</section>
+<section data-shot="1">
+<h2>What the skill does</h2>
+<ol>
+<li style="--c:#5cbf5a"><b>Plans every line</b>Writes a shot list with setting, characters, action, mood and camera, so each picture matches what’s being said.</li>
+<li style="--c:#5cbf5a"><b>Builds the worlds</b>Textured block sets and props made to fit your story, with character colours kept the same across shots.</li>
+<li style="--c:#5cbf5a"><b>Directs the camera</b>Drone openers, low hero angles, side tracking, close-ups and top-down spins, cut every 2 to 4 seconds.</li>
+<li style="--c:#5cbf5a"><b>Lights the mood</b>Day, sunset, night and storm, with soft sun shadows, lamps and water reflections.</li>
+<li style="--c:#5cbf5a"><b>Renders in any shape</b>9:16, 16:9, 1:1 or 4:5, rendered in C++ with your audio added.</li>
+</ol>
+</section>
+<section data-shot="2">
+<h2>How you use it</h2>
+<ol>
+<li style="--c:#ffc93c"><b>1. Add the skill</b>Add the skill files to Claude.</li>
+<li style="--c:#ffc93c"><b>2. Upload two files</b>Your narration audio and its script.</li>
+<li style="--c:#ffc93c"><b>3. Pick a shape</b>Claude asks one question: which aspect ratio you want.</li>
+<li style="--c:#ffc93c"><b>4. Check and render</b>Claude checks a still from each shot, makes a preview, then offers the 1080p version.</li>
+</ol>
+</section>
+<section data-shot="3">
+<h2>Know this before you buy</h2>
+<ol>
+<li style="--c:#ff6b57"><b>What it needs</b>Claude with code execution, plus g++ with OpenMP, ffmpeg and Python 3.</li>
+<li style="--c:#ff6b57"><b>Rendering takes time</b>A minute of 1080p video can take hours. You can choose 720p or render on your own computer.</li>
+<li style="--c:#ff6b57"><b>The style</b>A stylised block look, without motion blur, depth of field or skeletal animation.</li>
+<li style="--c:#ff6b57"><b>Timing</b>Line timing is estimated from the script and pauses, so you may need to flag a line that drifts.</li>
+</ol>
+</section>
+<section data-shot="0">
+<h2>Stuck for a story? Roll one.</h2>
+<p id="story" aria-live="polite">A lost robot finds a glowing door under a frozen lake.</p>
+<div class="row"><button id="roll">🎲 Roll a new idea</button><button id="keep">Copy this idea</button></div>
+<p>Record it in your own voice, hand Claude the audio and script, and the skill builds it.</p>
+<div class="row"><button data-go="#buy">Get the skill, ₹499</button></div>
+</section>
+<section id="buy" data-shot="0">
+<h2>Voxel Film skill, ₹499 only</h2>
+<p>You get the skill files. Your own Claude plan is not included.</p>
+<div class="price">₹499</div>
+<div class="row" style="margin-top:18px"><button data-buy style="font-size:20px;padding:14px 30px;background:#ffc93c;color:#1b2145">Buy now</button></div>
+<p role="status"></p>
+<details><summary>Do I need to know 3D software?</summary><p>No. You give Claude your audio and script, and it writes and renders the scenes.</p></details>
+<details><summary>Do I need to write code?</summary><p>No, Claude writes it. You do need code execution available, with the tools listed above.</p></details>
+<details><summary>Can I make vertical reels?</summary><p>Yes. Choose 9:16. 16:9, 1:1 and 4:5 work too.</p></details>
+</section>
+<section id="hire" data-shot="1">
+<h2>Want me to make your video?</h2>
+<p>Don’t want to do it yourself? Send me your idea and I’ll create it for you.</p>
+<ol>
+<li style="--c:#ff6b57"><b>Reel: ₹399</b>One voxel reel, priced per reel.</li>
+<li style="--c:#4aa8ff"><b>Long video: ₹1499</b>One voxel video, up to 10 minutes long.</li>
+</ol>
+<div class="row"><button id="contact">Contact me</button></div>
+<p id="contactmsg" role="status"></p>
+</section>
+<div class="bar"><span>Voxel Film skill, ₹499</span><button data-go="#buy" style="background:#ffc93c;color:#1b2145">Get it</button></div>
+</div></main>
+<script>
+// ===== EDIT THESE =====
+const ME={email:"you@example.com",reel:"",payLink:""};
+// ======================
+const $=s=>document.querySelector(s);
+const WORLDS={Meadow:["#62c554","#9a6b43","#2f9e55"],Desert:["#f0d27a","#c99a52","#4f9d58"],Snow:["#f4f8ff","#8c9bb8","#2f6f63"],Lava:["#4b4458","#2b2635","#ff7a2f"]};
+const TIMES={Noon:["#8fd0f5",1],Sunset:["#ffab7a",.8],Night:["#1d2458",.35]};
+const SHOTS=[["Wide",32,20,0],["Close-up",13,6,2.5],["Low angle",22,2,3],["Top down",4,32,0]];
+let world="Meadow",time="Noon",shot=0;
+function group(id,names,cur,fn){const box=$(id);names.forEach((n,i)=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",n===cur);b.onclick=()=>{fn(n,i,b);if(id!=="#extras")[...box.children].forEach(c=>c.setAttribute("aria-pressed",c===b))};box.append(b)})}
+document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{ME.payLink?window.open(ME.payLink,"_blank","noopener"):b.parentElement.nextElementSibling.textContent="Online payment isn’t set up yet. Email "+ME.email+" to order."});
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>$("#buy").scrollIntoView({behavior:"smooth"}));
+const pick=a=>a[Math.random()*a.length|0],say=t=>$("#toast").textContent=t;
+$("#roll").onclick=()=>$("#story").textContent=`${pick(["A lost robot","A sleepy miner","A brave chicken","The last lighthouse keeper","A girl with a paper map"])} ${pick(["finds a glowing door","follows a singing light","discovers a second moon","wakes a stone giant","receives a letter from tomorrow"])} ${pick(["under a frozen lake.","in the middle of the desert.","on a floating island.","beneath a lava bridge.","behind an old cabin."])}`;
+$("#keep").onclick=async e=>{try{await navigator.clipboard.writeText($("#story").textContent);e.target.textContent="Copied"}catch(x){getSelection().selectAllChildren($("#story"))}};
+$("#reel").onclick=()=>{ME.reel?window.open(ME.reel,"_blank"):$("#reelmsg").textContent="The sample video is coming soon."};
+let build=()=>{},light=()=>{};
+group("#worlds",Object.keys(WORLDS),world,n=>{world=n;build()});
+group("#times",Object.keys(TIMES),time,n=>{time=n;light()});
+group("#shots",SHOTS.map(s=>s[0]),"Wide",(n,i)=>shot=i);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)$("#shots").children[+e.target.dataset.shot].click()}),{rootMargin:"-60% 0px -35% 0px"});
+document.querySelectorAll("section").forEach(s=>io.observe(s));
+
+const FS=`#version 300 es
+precision highp float;precision highp int;precision highp usampler3D;
+uniform usampler3D V;uniform vec2 res;uniform vec3 ro,at,sun,sunC,sky,pal[3],lo[48],hi[48],col[48];uniform int nb;
+uniform float T,night,lava,rise;out vec4 O;
+float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
+int vox(ivec3 c){if(any(lessThan(c,ivec3(0)))||any(greaterThan(c,ivec3(31)))||float(c.y)>rise)return 0;return int(texelFetch(V,c,0).r);}
+struct Hit{float t;vec3 n;int m;int b;ivec3 c;};
+Hit trace(vec3 o,vec3 d,bool skipW){
+ Hit H=Hit(1e4,vec3(0),0,-1,ivec3(0));vec3 id=1./(d+vec3(1e-5));
+ for(int i=0;i<nb;i++){vec3 a=(lo[i]-o)*id,b=(hi[i]-o)*id,s=min(a,b),l=max(a,b);
+  float n=max(max(s.x,s.y),s.z),f=min(min(l.x,l.y),l.z);
+  if(n<f&&n>0.&&n<H.t){H.t=n;H.n=-sign(d)*step(s.yzx,s)*step(s.zxy,s);H.b=i;H.m=99;}}
+ vec3 a=-o*id,b=(32.-o)*id,s=min(a,b),l=max(a,b);
+ float t=max(max(max(s.x,s.y),s.z),0.),f=min(min(l.x,l.y),l.z);
+ if(t>f)return H;
+ vec3 p=o+d*(t+.001),st=sign(d),td=abs(id),tm=(floor(p)+max(st,0.)-p)*id+t,n=-st*step(s.yzx,s)*step(s.zxy,s);
+ ivec3 c=ivec3(floor(p));
+ for(int i=0;i<96;i++){
+  int m=vox(c);
+  if(m>0&&!(skipW&&m==3)){if(t<H.t)H=Hit(t,n,m,-1,c);return H;}
+  vec3 k=step(tm,tm.yzx)*step(tm,tm.zxy);t=dot(tm,k);tm+=td*k;c+=ivec3(st*k);n=-st*k;
+  if(t>f||t>H.t)break;}
+ return H;}
+vec3 skyc(vec3 d){
+ vec3 c=mix(sky,sky*.55+vec3(0,.03,.12),clamp(d.y*1.6,0.,1.));
+ c+=sunC*pow(max(dot(d,sun),0.),300.)*2.+sunC*pow(max(dot(d,sun),0.),8.)*.2;
+ if(d.y>.02){vec2 q=floor(d.xz/d.y*9.+vec2(T*.4,0));
+  if(h(vec3(floor(q/3.),1))>.72&&h(vec3(q,2))>.3)c=mix(c,vec3(1.-night*.75),.7*min(d.y*5.,1.));
+  else c+=night*step(.996,h(floor(d*160.)));}
+ return c;}
+vec3 albedo(Hit H,vec3 p){
+ if(H.m==99)return col[H.b];
+ vec3 q=fract(p-H.n*.001);vec2 uv=abs(H.n.y)>.5?q.xz:abs(H.n.x)>.5?q.zy:q.xy;
+ vec2 px=floor(uv*12.);float r=h(vec3(px,0)+vec3(H.c)*7.),g=.84+.3*r;
+ vec3 top=pal[0],dirt=pal[1];int m=H.m;
+ if(m==10)return r>.8?vec3(1.6):vec3(.25,.9,.95)*g;
+ if(m==1){vec3 c=dirt;if(H.n.y>.5){c=top;if(r>.975)c=h(vec3(H.c))>.5?vec3(1,.85,.2):vec3(1,.45,.6);}
+   else if(uv.y>.72+.16*h(vec3(px.x,H.c.x,H.c.z)))c=top;return c*g;}
+ if(m==2)return dirt*g*(r>.93?1.35:1.);
+ if(m==4)return vec3(.45,.28,.15)*(.7+.45*h(vec3(px.x,H.c.x,3)))*(.9+.2*r);
+ if(m==5)return pal[2]*(.6+.75*r);
+ if(m==6)return vec3(.72,.52,.3)*g*(mod(px.y,4.)<1.?.65:1.);
+ if(m==7){float row=floor(px.y/3.);return vec3(.72,.22,.18)*g*(mod(px.y,3.)<1.||mod(px.x+row*3.,6.)<1.?.62:1.);}
+ if(m==8)return (px.x==5.||px.x==6.||px.y==5.||px.y==6.)&&night<.9?vec3(.35,.22,.1):vec3(1,.78,.35);
+ return vec3(.55,.57,.62)*(.75+.45*h(vec3(floor(px/3.),H.c.y))) *(.92+.16*r);}
+const vec3 LP=vec3(21.5,15.5,20.5);
+vec3 shade(Hit H,vec3 p,vec3 d){
+ vec3 a=albedo(H,p);
+ if(H.m==8)return a*(1.+night*.5);
+ if(H.m==3&&lava>.5)return mix(vec3(1,.25,.02),vec3(1,.8,.1),h(vec3(floor(p.xz*6.+T),1)));
+ float ao=1.;
+ if(H.m!=99){ivec3 c=H.c+ivec3(H.n);vec3 q=fract(p)-.5;
+  for(int k=0;k<3;k++){if(abs(H.n[k])>.5)continue;ivec3 e=ivec3(0);e[k]=int(sign(q[k]));
+   if(vox(c+e)>0)ao*=1.-.45*smoothstep(0.,.5,abs(q[k]));}}
+ vec3 o=p+H.n*.01;float lit=0.,nd=max(dot(H.n,sun),0.);
+ if(nd>0.)for(int i=0;i<3;i++){vec3 j=vec3(h(vec3(i,1,2)),h(vec3(i,3,4)),h(vec3(i,5,6)))-.5;
+   if(trace(o,normalize(sun+j*.07),false).t>999.)lit+=.333;}
+ vec3 amb=mix(vec3(.3,.22,.2),sky*.75+.12,H.n.y*.5+.5)*(1.-night*.45);
+ vec3 c=a*(amb*ao+sunC*nd*lit);
+ vec3 L=LP-o;float ld=length(L);L/=ld;
+ if(night>.1&&dot(H.n,L)>0.){Hit s=trace(o,L,false);
+  if(s.t>ld-1.||s.m==8)c+=a*vec3(1,.6,.25)*dot(H.n,L)*night*14./(2.+ld*ld*.35);}
+ return c;}
+void main(){
+ vec2 uv=(gl_FragCoord.xy*2.-res)/res.y;
+ vec3 f=normalize(at-ro),r=normalize(cross(f,vec3(0,1,0))),u=cross(r,f);
+ vec3 d=normalize(f+(uv.x*r+uv.y*u)*.344);
+ Hit H=trace(ro,d,false);vec3 c=skyc(d);
+ if(H.t<999.){vec3 p=ro+d*H.t;
+  if(H.m==3&&lava<.5){
+   vec3 n=normalize(H.n+vec3(sin(p.x*5.+T*2.)+sin(p.z*3.-T),0,cos(p.z*6.+T*1.7))*.035*H.n.y);
+   vec3 rd=reflect(d,n);rd.y=abs(rd.y);Hit R=trace(p+H.n*.01,rd,false);
+   vec3 rc=R.t<999.?shade(R,p+H.n*.01+rd*R.t,rd):skyc(rd);
+   vec3 wd=refract(d,n,.75);Hit B=trace(p+wd*.02,wd,true);
+   vec3 bc=B.t<999.?shade(B,p+wd*(.02+B.t),wd):sky*.3;
+   bc=mix(bc,vec3(.04,.32,.55)*(1.-night*.6),.55);
+   c=mix(bc,rc,.12+.88*pow(1.-max(dot(-d,n),0.),4.));
+   c+=sunC*pow(max(dot(rd,sun),0.),120.);
+  }else c=shade(H,p,d);}
+ c=c/(1.+c*.18)*1.12;
+ O=vec4(pow(c,vec3(.95))*(1.-.12*dot(uv*.4,uv*.4)),1);}`;
+
+try{
+const stage=$("#stage"),cv=document.createElement("canvas"),gl=cv.getContext("webgl2");
+if(!gl)throw 0;
+cv.style.cssText="width:100%;height:100%";stage.prepend(cv);
+const P=gl.createProgram();
+[[gl.VERTEX_SHADER,"#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0,1);}"],[gl.FRAGMENT_SHADER,FS]].forEach(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);gl.attachShader(P,o)});
+gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw gl.getProgramInfoLog(P);gl.useProgram(P);
+const U=n=>gl.getUniformLocation(P,n),V3=(n,a)=>gl.uniform3fv(U(n),a),F=(n,v)=>gl.uniform1f(U(n),v);
+const rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255);
+gl.bindTexture(gl.TEXTURE_3D,gl.createTexture());
+[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(k=>gl.texParameteri(gl.TEXTURE_3D,k,gl.NEAREST));
+gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+const D=new Uint8Array(32768),set=(x,y,z,m)=>D[x+y*32+z*1024]=m;
+let born=0;
+// island, pond, trees, cabin, lantern, rocks
+for(let x=0;x<32;x++)for(let z=0;z<32;z++){const r=Math.hypot(x-16,z-16);if(r>9.6)continue;
+ const w=Math.hypot(x-20,z-18)<2.8;set(x,11,z,w?0:1);if(w){set(x,10,z,3);set(x,9,z,9)}
+ const dp=Math.round((9.6-r)*.75+Math.abs(Math.sin(x*3+z*5))*1.6);
+ for(let y=1;y<=dp;y++)if(!(w&&y<3))set(x,11-y,z,y>2+(x*z%3)?9:2)}
+[[9,14,3],[13,8,5],[22,11,3],[11,22,2]].forEach(([x,z,n])=>{for(let y=0;y<n+1;y++)set(x,12+y,z,4);
+ for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(let c=0;c<3;c++)if(Math.abs(a)+Math.abs(b)+c*1.4<3.6&&(a||b||c))set(x+a,12+n+c,z+b,5)});
+for(let x=15;x<=19;x++)for(let z=9;z<=12;z++)for(let y=12;y<=14;y++){const corner=(x==15||x==19)&&(z==9||z==12);set(x,y,z,corner?4:6)}
+set(16,13,12,8);set(18,13,12,8);set(17,12,12,4);set(17,13,12,4);
+for(let i=0;i<3;i++)for(let x=14+i;x<=20-i;x++)for(let z=8;z<=13;z++)set(x,15+i,z,7);
+for(let y=17;y<20;y++)set(18,y,10,9);
+[12,13,14].forEach(y=>set(21,y,20,4));set(21,15,20,8);
+[[23,15],[24,15],[10,18],[18,23]].forEach(([x,z])=>set(x,12,z,9));set(23,13,15,9);
+gl.texImage3D(gl.TEXTURE_3D,0,gl.R8UI,32,32,32,0,gl.RED_INTEGER,gl.UNSIGNED_BYTE,D);
+const gems=[[13,12,7],[23,12,19],[9,19,14]];gems.forEach(g=>set(...g,10));
+const orig=D.slice(),upload=()=>gl.texSubImage3D(gl.TEXTURE_3D,0,0,0,0,32,32,32,gl.RED_INTEGER,gl.UNSIGNED_BYTE,D);
+let found=0,placing=false,view=null,ufo=0,birds=[],down=0,got=new Set(),bodies=[];
+const xyz=k=>[k%32,(k>>5)%32,k>>10];
+function burst(k,n,s){const p=WORLDS[world],c={1:p[0],2:p[1],4:"#7a4f30",5:p[2],6:"#b8854d",7:"#b83a2e"}[D[k]]||"#8c92a0",[x,y,z]=xyz(k);
+ for(let i=0;i<n;i++)bodies.push({x:x+.5,y:y+1,z:z+.5,vx:Math.random()*8-4,vy:5+Math.random()*9,vz:Math.random()*8-4,s,c,life:2.5});bodies=bodies.slice(-16)}
+function physics(h){bodies=bodies.filter(b=>{b.vy-=25*h;b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;b.life-=h;
+  const k=at3(Math.floor(b.x),Math.floor(b.y-b.s/2),Math.floor(b.z));
+  if(b.vy<0&&k>=0&&D[k]){b.y=Math.floor(b.y-b.s/2)+1+b.s/2;
+   if(b.stay&&b.vy>-6){const j=at3(Math.floor(b.x),Math.floor(b.y),Math.floor(b.z));if(j>=0){D[j]=6;upload()}return false}
+   b.vy*=-.45;b.vx*=.7;b.vz*=.7}
+  return b.y>-8&&(b.stay||b.life>0)})}
+const at3=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<32&&y<32&&z<32?x+y*32+z*1024:-1;
+function tap(e){if(!view)return;const b=cv.getBoundingClientRect(),[ro,ta]=view,nm=v=>v.map(c=>c/Math.hypot(...v));
+ const u=((e.clientX-b.left)*2-b.width)/b.height,v=(b.height-(e.clientY-b.top)*2)/b.height;
+ const f=nm(ta.map((c,i)=>c-ro[i])),r=nm([-f[2],0,f[0]]),up=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+ const d=nm(f.map((c,i)=>c+(u*r[i]+v*up[i])*.344));let prev=-1;
+ for(let t=0;t<130;t+=.04){const p=ro.map((c,i)=>Math.floor(c+d[i]*t)),k=at3(...p);if(k<0)continue;
+  if(D[k]){if(placing){if(prev>=0){const[x,y,z]=xyz(prev);bodies.push({x:x+.5,y:y+4,z:z+.5,vx:0,vy:0,vz:0,s:1,c:"#b8854d",life:9,stay:1});say("Block dropped.")}}
+   else{if(D[k]===10&&!got.has(k)){got.add(k);found++;say(found<3?`Diamond ${found} of 3 found!`:"All 3 diamonds! Now imagine your own story here.")}else say("Mined.");burst(k,5,.25);D[k]=0}
+   upload();return}prev=k}}
+function boom(){const cx=10+Math.random()*12,cz=12+Math.random()*10;
+ for(let x=0;x<32;x++)for(let y=8;y<20;y++)for(let z=0;z<32;z++)if(Math.hypot(x-cx,y-12,z-cz)<3.2&&D[at3(x,y,z)]!==10){const k=at3(x,y,z);if(D[k]&&Math.random()<.2)burst(k,1,.6);D[k]=0}upload();say("Boom! Press Rebuild to fix it.")}
+$("#tnt").onclick=boom;
+$("#fix").onclick=()=>{D.set(orig);upload();birds=[];bodies=[];born=performance.now()/1000;say("Good as new.")};
+$("#mode").onclick=e=>{placing=!placing;e.target.textContent=placing?"🧱 Building":"⛏️ Mining"};
+$("#rand").onclick=()=>pick([
+ ()=>{birds=[...Array(6)].map(()=>({x:10+Math.random()*12,z:13+Math.random()*9,y:26+Math.random()*8}));say("It’s raining chickens!")},
+ ()=>{ufo=performance.now()+7000;say("Unidentified flying block!")},
+ ()=>{const w=pick(Object.keys(WORLDS)),t=pick(Object.keys(TIMES));[...$("#worlds").children,...$("#times").children].forEach(b=>{if(b.textContent===w||b.textContent===t)b.click()});say(`${w} at ${t.toLowerCase()}.`)}
+])();
+build=()=>{const p=WORLDS[world];V3("pal[0]",[p[0],p[1],p[2]].flatMap(rgb));F("lava",world==="Lava"?1:0);born=performance.now()/1000};
+light=()=>{const[s,i]=TIMES[time],n=time==="Night"?1:0;V3("sky",rgb(s));
+ V3("sun",time==="Noon"?[.43,.82,.38]:time==="Sunset"?[.8,.36,.48]:[-.45,.75,.48]);
+ V3("sunC",time==="Noon"?[.95,.88,.75]:time==="Sunset"?[1.1,.55,.25]:[.16,.22,.45]);F("night",n);$(".brand").style.color=n?"#fff":"#1b2145"};
+build();light();
+let ang=.5,drag=null,dist=40,high=22,look=0,q=.7,last=0,slow=16;
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+cv.onpointerdown=e=>{down=e.clientX+e.clientY;drag=e.clientX;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(drag!==null){ang-=(e.clientX-drag)*.008;drag=e.clientX}};
+cv.onpointerup=e=>{drag=null;if(Math.abs(e.clientX+e.clientY-down)<6)tap(e)};cv.onpointercancel=()=>drag=null;
+const frame=ms=>{requestAnimationFrame(frame);const t=ms/1000,dt=Math.min(ms-last,100);last=ms;
+ slow+=(dt-slow)*.05;if(slow>30)q=Math.max(.35,q-.004);else if(slow<19)q=Math.min(1,q+.002);
+ const w=Math.round(stage.clientWidth*q),h=Math.round(stage.clientHeight*q);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}
+ gl.uniform2f(U("res"),w,h);
+ const a=still?0:t*.7,x=16+Math.sin(a)*3,z=16.5,dir=Math.cos(a)>0?1:-1,s=still?0:Math.sin(t*6)*.3*Math.abs(Math.cos(a));
+ const lo=[],hi=[],col=[],B=(x,y,z,w,hh,d,c)=>{lo.push(x-w/2,y,z-d/2);hi.push(x+w/2,y+hh,z+d/2);col.push(...rgb(c))};
+ B(x+s,12,z-.2,.35,.9,.3,"#34406e");B(x-s,12,z+.2,.35,.9,.3,"#34406e");
+ B(x,12.9,z,.55,1,.9,"#ff6b57");B(x,13.9,z,.85,.85,.85,"#f1c096");B(x,14.7,z,.95,.22,.95,"#1b2145");
+ B(x+dir*.43,14.3,z-.2,.05,.13,.13,"#1b2145");B(x+dir*.43,14.3,z+.2,.05,.13,.13,"#1b2145");
+ B(13,12,19.5,.2,1.2,.2,"#555a70");B(13,13.2,19.5,1.3,.8,.9,"#2a2f4a");B(13.8,13.35,19.5,.35,.5,.5,"#8fd0f5");
+ B(17,12,21.5,1.5,.9,.2,"#1b2145");B(17,12.95+(still?0:Math.max(Math.sin(t*2),0)*.3),21.5,1.5,.22,.22,"#ffffff");
+ birds.forEach(k=>{k.v=(k.v||0)-dt*.025;k.y+=k.v*dt/1000;if(k.y<12){k.y=12;k.v=Math.abs(k.v)*.55}B(k.x,k.y,k.z,.7,.6,.6,"#ffffff");B(k.x+.4,k.y+.45,k.z,.4,.4,.35,"#ffffff");B(k.x+.68,k.y+.55,k.z,.2,.14,.2,"#ffa51f")});
+ if(ms<ufo){const ux=16+Math.sin(t)*6;B(ux,21,16,4,.5,4,"#9aa3c0");B(ux,21.5,16,1.8,.9,1.8,"#7dffb0")}
+ physics(dt/1000);bodies.forEach(b=>B(b.x,b.y-b.s/2,b.z,b.s,b.s,b.s,b.c));
+ gl.uniform1i(U("nb"),lo.length/3);
+ V3("lo[0]",lo);V3("hi[0]",hi);V3("col[0]",col);
+ if(!still&&drag===null)ang+=.0012;
+ const S=SHOTS[shot],fit=Math.max(1,1.1/(w/h));
+ dist+=(S[1]*1.2*fit-dist)*.05;high+=(S[2]*fit-high)*.05;look+=(S[3]-look)*.05;
+ const cx=shot===1?x:16;
+ view=[[cx+Math.sin(ang)*dist,11.5+high,16+Math.cos(ang)*dist],[cx,11.5+look,16]];V3("ro",view[0]);V3("at",view[1]);
+ F("T",still?0:t);F("rise",still?32:(t-born)*26);
+ gl.drawArrays(gl.TRIANGLES,0,3)};
+requestAnimationFrame(frame);
+}catch(e){console.error(e);$("#stage").insertAdjacentHTML("beforeend",'<p style="padding:80px 24px;color:#1b2145">The ray-traced set needs WebGL 2, which this browser isn’t running. The rest of the page still works.</p>')}
+</script><script>
+// pixel landscapes, spinning blocks and ticker
+(()=>{const secs=[...document.querySelectorAll("section")];
+const themes=[["#2b3a78","#5cbf5a","#ff6b57"],["#1f5a2a","#7ee06a","#ffd1e8"],["#5f3a22","#b98255","#ffc93c"],["#343a52","#8a93ad","#7df0ff"],["#1d1138","#6b47b8","#ff8ad8"],["#d99a12","#8a5a36","#ffffff"]];
+secs.forEach((s,n)=>{const [back,front,spark]=themes[n%6],c=document.createElement("canvas");c.className="land";c.width=120;c.height=28;const g=c.getContext("2d"),R=(x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x,y,w,h)};
+for(let x=0;x<120;x+=4){const h=10+Math.round(Math.sin(x/11+n)*5+Math.random()*3);R(x,28-h-5,4,h+5,back)}
+for(let x=0;x<120;x+=3){const h=6+Math.round(Math.sin(x/7+n*2)*2);R(x,28-h,3,h,front);R(x,28-h,3,1,"#ffffff55")}
+for(let i=0;i<7;i++){const x=4+i*17+(Math.random()*6|0),y=16+(Math.random()*3|0);if(n<2){R(x+2,y,2,7,"#6b4226");R(x,y-5,6,6,n?"#2f9e55":"#48b86a");R(x+1,y-7,4,2,"#48b86a")}else{R(x,y+5,3,3,spark);R(x+1,y+3,1,2,spark)}}
+for(let i=0;i<30;i++)R(Math.random()*120|0,Math.random()*28|0,1,1,spark);s.append(c);
+for(let i=0;i<2;i++){const q=document.createElement("div");q.className="cube";q.setAttribute("aria-hidden","true");q.style.cssText=`--k:${i?spark:front};right:${18+i*70}px;top:${i?70:44}px;animation-delay:-${n+i*3}s`;
+["0deg","90deg","180deg","270deg"].forEach(a=>q.innerHTML+=`<i style="--y:${a}"></i>`);q.innerHTML+='<i style="--x:90deg"></i><i style="--x:-90deg"></i>';
+q.onclick=e=>{for(let j=0;j<18;j++){const b=document.createElement("div");b.className="bit";b.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;background:${[front,spark,"#ffc93c"][j%3]}`;document.body.append(b);b.animate([{transform:"none"},{transform:`translate(${Math.random()*200-100}px,${Math.random()*200-60}px) rotate(300deg)`,opacity:0}],{duration:700,easing:"ease-out"}).onfinish=()=>b.remove()}};s.append(q)}});
+const t=document.createElement("div");t.className="tick";t.innerHTML="<span>"+"🎬 Voice + script = voxel film&emsp;⛏️ Mine the island&emsp;💎 Find 3 diamonds&emsp;🧨 Try the TNT&emsp;".repeat(6)+"</span>";secs[0].prepend(t)})();
+
+// rupee and dollar pricing: edit prices and payment links here
+(()=>{const P={INR:{now:"₹499",was:"₹1499",link:"https://superprofile.bio/vp/voxel-animation-engine"},USD:{now:"$19",was:"$49",link:"https://superprofile.bio/vp/voxel-animation-engine"}};
+const nodes=[],w=document.createTreeWalker(document.querySelector("main"),4);while(w.nextNode())if(w.currentNode.nodeValue.includes("₹499"))nodes.push([w.currentNode,w.currentNode.nodeValue]);
+const price=document.querySelector(".price"),row=document.createElement("div");row.className="row";price.before(row);
+const setCur=c=>{const p=P[c];nodes.forEach(([n,t])=>n.nodeValue=t.replace("₹499",p.now));price.innerHTML=`<s aria-label="Regular price ${p.was}">${p.was}</s> ${p.now}`;ME.payLink=p.link;[...row.children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===c))};
+[["INR","₹ India"],["USD","$ US and worldwide"]].forEach(([c,l])=>{const b=document.createElement("button");b.dataset.c=c;b.textContent=l;b.onclick=()=>setCur(c);row.append(b)});
+setCur(/Calcutta|Kolkata/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)?"INR":"USD")})();
+
+// your contact: a WhatsApp link (https://wa.me/91XXXXXXXXXX), Instagram link or email address
+const CONTACT="";
+document.querySelector("[data-hire]").onclick=()=>document.querySelector("#hire").scrollIntoView({behavior:"smooth"});
+document.querySelector("#contact").onclick=()=>{const m=document.querySelector("#contactmsg");if(CONTACT.startsWith("http"))window.open(CONTACT,"_blank","noopener");else m.textContent=CONTACT?"Email me at "+CONTACT:"Contact details are coming soon."};
+</script></body></html>
